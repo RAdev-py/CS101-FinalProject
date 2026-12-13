@@ -22,10 +22,12 @@ moving_up = False
 moving_down = False
 moving_right = False
 moving_left = False
+mouse_drag = False
 
 grid_dict = {}
-cell_size = math.gcd(window_height, window_width)
-print(math.gcd(window_height, window_height))
+# cell_size = math.gcd(window_height, window_width)
+# print(math.gcd(window_height, window_height))
+cell_size = 50
 
 for row in range(window_width // cell_size):
     for col in range(window_height // cell_size):
@@ -36,6 +38,8 @@ colors_dict = {
     "Filled" : (100, 100, 100)
 }
 
+last_cell = None
+
 while running:
     screen.fill((255, 255, 255))
     # Create player rect
@@ -44,7 +48,7 @@ while running:
         # pygame.draw.rect(screen, (0, 0, 0), cell["Rect"], 3)
 
 
-    player_rect = pygame.Rect((player_x, player_y), (50, 50)) 
+    player_rect = pygame.Rect((player_x, player_y), (cell_size, cell_size)) 
     # Draw player to the screen
     pygame.draw.rect(screen, (0, 0, 0), player_rect) 
 
@@ -80,11 +84,35 @@ while running:
                 moving_down = False
             if event.key == pygame.K_d:
                 moving_right = False
+
+        mouse_x, mouse_y = pygame.mouse.get_pos()
+        current_cell = (mouse_x // cell_size, mouse_y // cell_size)
+
         if event.type == pygame.MOUSEBUTTONDOWN:
-            # buttons = pygame.mouse.get_pressed()
             if pygame.mouse.get_pressed()[0]:
-                mouse_x, mouse_y = pygame.mouse.get_pos()
-                grid_dict[(mouse_x // cell_size, mouse_y // cell_size)]["Status"] = "Filled"
+                mouse_drag = True
+                if current_cell != last_cell:
+                    current_status = grid_dict[current_cell]["Status"]
+                    if current_status == "Filled":
+                        grid_dict[current_cell]["Status"] = "Empty"
+                    else:
+                        grid_dict[current_cell]["Status"] = "Filled"
+                last_cell = current_cell
+
+        if event.type == pygame.MOUSEBUTTONUP:
+            mouse_drag = False
+            last_cell = None
+
+        if event.type == pygame.MOUSEMOTION:
+            if mouse_drag:
+                if current_cell != last_cell:
+                    current_status = grid_dict[current_cell]["Status"]
+                    if current_status == "Filled":
+                        grid_dict[current_cell]["Status"] = "Empty"
+                    else:
+                        grid_dict[current_cell]["Status"] = "Filled"
+                last_cell = current_cell
+
 
     # Display contents on screen
     pygame.display.flip()
