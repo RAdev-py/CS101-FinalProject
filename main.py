@@ -1,9 +1,13 @@
 import pygame
+import math
 
 pygame.init()
 
+window_width = 1920
+window_height = 1080
+
 # Set window size
-screen = pygame.display.set_mode((1920, 1080)) 
+screen = pygame.display.set_mode((window_width, window_height)) 
 
 clock = pygame.time.Clock()
 
@@ -19,9 +23,27 @@ moving_down = False
 moving_right = False
 moving_left = False
 
+grid_dict = {}
+cell_size = math.gcd(window_height, window_width)
+print(math.gcd(window_height, window_height))
+
+for row in range(window_width // cell_size):
+    for col in range(window_height // cell_size):
+        grid_dict[(row, col)] = {"Rect": pygame.Rect((row * cell_size, col * cell_size), (cell_size, cell_size)), "Status" : "Empty"}
+
+colors_dict = {
+    "Empty" : (255, 255, 255),
+    "Filled" : (100, 100, 100)
+}
+
 while running:
     screen.fill((255, 255, 255))
     # Create player rect
+    for cell in grid_dict.values():
+        pygame.draw.rect(screen, colors_dict[cell["Status"]], cell["Rect"], 0)
+        # pygame.draw.rect(screen, (0, 0, 0), cell["Rect"], 3)
+
+
     player_rect = pygame.Rect((player_x, player_y), (50, 50)) 
     # Draw player to the screen
     pygame.draw.rect(screen, (0, 0, 0), player_rect) 
@@ -58,6 +80,12 @@ while running:
                 moving_down = False
             if event.key == pygame.K_d:
                 moving_right = False
+        if event.type == pygame.MOUSEBUTTONDOWN:
+            # buttons = pygame.mouse.get_pressed()
+            if pygame.mouse.get_pressed()[0]:
+                mouse_x, mouse_y = pygame.mouse.get_pos()
+                grid_dict[(mouse_x // cell_size, mouse_y // cell_size)]["Status"] = "Filled"
+
     # Display contents on screen
     pygame.display.flip()
     
