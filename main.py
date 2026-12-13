@@ -15,8 +15,16 @@ delta_time = 0.1
 
 running = True
 
-player_x = 0
-player_y = 0
+left_wheel_v = 0
+right_wheel_v = 0
+angular_v = 0
+player_v = 0
+acceleration = 0
+
+cell_size = 50
+player_x = cell_size / 2
+player_y = cell_size / 2
+theta = 0
 
 moving_up = False
 moving_down = False
@@ -27,7 +35,7 @@ mouse_drag = False
 grid_dict = {}
 # cell_size = math.gcd(window_height, window_width)
 # print(math.gcd(window_height, window_height))
-cell_size = 50
+
 
 for row in range(window_width // cell_size):
     for col in range(window_height // cell_size):
@@ -42,25 +50,55 @@ last_cell = None
 
 while running:
     screen.fill((255, 255, 255))
-    # Create player rect
     for cell in grid_dict.values():
         pygame.draw.rect(screen, colors_dict[cell["Status"]], cell["Rect"], 0)
-        # pygame.draw.rect(screen, (0, 0, 0), cell["Rect"], 3)
 
-
-    player_rect = pygame.Rect((player_x, player_y), (cell_size, cell_size)) 
+    robot_surface = pygame.Surface((cell_size, cell_size), pygame.SRCALPHA)
+    player_rect = pygame.Rect((0, 0), (cell_size, cell_size)) 
     # Draw player to the screen
-    pygame.draw.rect(screen, (0, 0, 0), player_rect) 
+    pygame.draw.rect(robot_surface, (0, 0, 0), player_rect) 
+    rotated = pygame.transform.rotate(robot_surface, math.degrees(theta))
+    rotated_rect = rotated.get_rect(center=(player_x, player_y))
+    screen.blit(rotated, (rotated_rect.x, rotated_rect.y))
 
     # Update player position based on key press
+    left_wheel_v, right_wheel_v = 0, 0
+    base_v = 50
     if moving_up:
-        player_y -= 50 * delta_time
-    if moving_down:
-        player_y += 50 * delta_time
+        left_wheel_v = base_v + acceleration
+        right_wheel_v = base_v + acceleration
+    elif moving_down:
+        left_wheel_v = -base_v - acceleration
+        right_wheel_v = -base_v - acceleration
+    
     if moving_right:
-        player_x += 50 * delta_time
-    if moving_left:
-        player_x -= 50 * delta_time
+        left_wheel_v = base_v
+        right_wheel_v = -base_v
+        # left_wheel_v = base_v + acceleration
+        # right_wheel_v = -base_v - acceleration
+    elif moving_left:
+        left_wheel_v = -base_v
+        right_wheel_v = base_v
+        # left_wheel_v = -base_v - acceleration
+        # right_wheel_v = base_v + acceleration
+
+    # if moving_right:
+    #     left_wheel_v = base_v + 30
+    #     right_wheel_v = base_v
+    # elif moving_left:
+    #     left_wheel_v = base_v
+    #     right_wheel_v = base_v + 30
+
+    if moving_up or moving_down:
+        acceleration += 25 * delta_time
+    else: 
+        acceleration = 0
+
+    player_v = (right_wheel_v + left_wheel_v) / 2
+    angular_v = (right_wheel_v - left_wheel_v) / cell_size
+    theta += angular_v * delta_time
+    player_x += player_v * math.cos(theta) * delta_time
+    player_y -= player_v * math.sin(theta) * delta_time
 
     for event in pygame.event.get():
         # Check for when user closes window
